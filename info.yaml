@@ -1,0 +1,76 @@
+# yaml-language-server: $schema=https://schema.ifw-wg.org/info/v1.json
+schema: https://schema.ifw-wg.org/info/v1.json
+id: ent_QSJM14357XTFDA3BPGASAT7T1W
+
+name: Rungler-32
+kind: firmware
+summary: >-
+  Replaces the Moog Mother-32 sequencer firmware with a Rungler-style 8-bit shift register and adds a lo-fi digital delay that takes audio on the TEMPO input.
+description: |
+  Rungler-32 turns the Mother-32's sequencer into an 8-bit shift register in the spirit of Rob Hordijk's
+  Rungler, and adds a tape-style digital delay. The analog voice (VCO, VCF, VCA, LFO, mixer and envelope)
+  works as usual. It is not made or supported by Moog Music.
+
+  **Shift register.** Clocked by the GATE input, an internal clock (0.25 Hz to 1 kHz on TEMPO) or MIDI
+  clock. On each step an internal noise source, compared against the GLIDE knob, decides whether the first
+  bit flips, and the RUN/STOP, RESET and HOLD inputs each reverse that decision while high. While a signal
+  arrives at RUN/STOP it replaces the noise source. At either end of GLIDE the pattern locks, as on a Turing
+  Machine. The lower-row keys set the length (1 to 8 bits). KB out spans up to five octaves from middle C,
+  scaled by a range setting (50 % by default) and quantised to C major by default; GATE out follows the last
+  active bit.
+
+  **Delay.** Audio in on TEMPO, wet signal out on ASSIGN, up to about 0.51 s, stored as 4-bit IMA ADPCM.
+  GLIDE sets the time, a clock on RESET syncs it (1/4 to 2 times its period), SHIFT and the arrows set the
+  feedback, and the HOLD input freezes the buffer.
+
+  **MIDI.** Notes on any channel play KB, the gate and the envelope with last-note priority, pitch bend of
+  ±2 semitones and an accent above velocity 95.
+
+  Nothing is saved between power cycles; the register starts with random bits.
+
+firmware_type: full-replacement
+runtime: [on-device]
+features: [sequencer, generative, delay, midi, midi-clock, midi-to-cv, cv-gate]
+tags: [rungler, shift-register, turing-machine, tape-delay, adpcm]
+
+built_with:
+  languages: [cpp]
+  toolchain:
+    - {name: ti-cgt-c2000, version: "22.6.1.LTS"}
+    - python
+  build: tools/build.sh
+
+authors:
+  - name: Dune Desormeaux
+    url: https://github.com/dessertplanet
+license: GPL-3.0-or-later
+
+hosts:
+  - device: moog-mother-32
+    tested:
+      - {version: "1.2", result: works, on: hardware}
+
+install:
+  mechanism: [midi-sysex]
+  writes: [app-region]
+  preserves: [calibration]
+
+artifacts:
+  - name: Firmware SysEx
+    release_asset: rungler32.syx
+    format: syx
+    notes: >-
+      Needs a 5-pin DIN MIDI interface, a SysEx sender and the ERASE file from Moog's official Mother-32 firmware package (not included). Send ERASE twice, then `rungler32.syx`. To go back, send ERASE twice and then Moog's firmware file.
+
+media:
+  - type: image
+    file: panel.png
+    alt: >-
+      Line drawing of the Mother-32 panel, with orange labels marking the Rungler-32 functions of the knobs, keys and patch jacks
+
+links:
+  manual: README.md
+
+x-altstrument:
+  schema: https://altstrument.org/schema/x-altstrument/v1.json
+  maturity: stable
